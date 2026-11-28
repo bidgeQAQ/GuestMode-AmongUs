@@ -2,14 +2,13 @@ English | [中文](README.md)
 
 # GuestMode (plugin name: LoginFlow)
 
-Play **Among Us** online when there is no Steam account and the normal platform login cannot be completed, by automatically falling back to a real **EOS device (guest) account**.
+Play **Among Us** online when there is no Steam account and the normal platform login cannot be completed, by automatically falling back to a real **EOS device (guest) account**.But it cannot bypass the official server KMS verification and can only play private servers.
 
 It aims for the same goal as [Reactor.RemoveAccounts](https://github.com/NuclearPowered/Reactor.RemoveAccounts), but uses a **real login** instead of faking the account state:
 
 1. On startup, try the normal Steam platform login first;
 2. If the platform is unavailable or the login fails, fall back to a real EOS device guest account (non-Steam account);
-3. After a successful login, promote the local account to the "online" state to unlock custom names and free chat;
-4. Fix several guest-account display issues and vanilla bugs.
+
 
 > The plugin shows up as `LoginFlow` in the BepInEx log; the DLL and project are named `GuestMode`.
 
