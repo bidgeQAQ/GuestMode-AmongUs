@@ -1,0 +1,77 @@
+﻿<Project>
+
+    <!--
+        Shared build settings for GuestMode.
+
+        `dotnet build` needs two things:
+          * the NuGet packages (Roslyn, and optionally the game libraries) -
+            restored from nuget.org or, offline, from the machine's package cache;
+          * the game folder, which supplies the BepInEx/IL2CPP assemblies the mod
+            compiles against and receives the built plugin.
+
+        The game folder is discovered from the first of:
+          * local.props            (<AmongUs>D:\...\Among Us</AmongUs>, optional,
+                                    machine-local, never part of the project)
+          * the AMONG_US_PATH environment variable
+          * the command line       dotnet build -p:AmongUs="D:\...\Among Us"
+          * a well-known Steam library location
+
+        When it is not found the build stops with an explanatory error, because
+        BepInEx is not available from nuget.org: the 6.0.0-be.* builds are only
+        published on the BepInEx feed, which is why the game assemblies are used
+        instead of the BepInEx NuGet packages.
+    -->
+
+    <Import Project="$(MSBuildThisFileDirectory)local.props"
+            Condition="Exists('$(MSBuildThisFileDirectory)local.props')" />
+
+    <PropertyGroup>
+        <AmongUs Condition="'$(AmongUs)' == '' and '$(AMONG_US_PATH)' != ''">$(AMONG_US_PATH)</AmongUs>
+
+        <AmongUs Condition="'$(AmongUs)' == '' and Exists('$(MSBuildProgramFiles32)\Steam\steamapps\common\Among Us\Among Us.exe')">$(MSBuildProgramFiles32)\Steam\steamapps\common\Among Us</AmongUs>
+        <AmongUs Condition="'$(AmongUs)' == '' and Exists('C:\Program Files (x86)\Steam\steamapps\common\Among Us\Among Us.exe')">C:\Program Files (x86)\Steam\steamapps\common\Among Us</AmongUs>
+        <AmongUs Condition="'$(AmongUs)' == '' and Exists('C:\Program Files\Steam\steamapps\common\Among Us\Among Us.exe')">C:\Program Files\Steam\steamapps\common\Among Us</AmongUs>
+        <AmongUs Condition="'$(AmongUs)' == '' and Exists('D:\SteamLibrary\steamapps\common\Among Us\Among Us.exe')">D:\SteamLibrary\steamapps\common\Among Us</AmongUs>
+        <AmongUs Condition="'$(AmongUs)' == '' and Exists('E:\SteamLibrary\steamapps\common\Among Us\Among Us.exe')">E:\SteamLibrary\steamapps\common\Among Us</AmongUs>
+        <AmongUs Condition="'$(AmongUs)' == '' and Exists('F:\SteamLibrary\steamapps\common\Among Us\Among Us.exe')">F:\SteamLibrary\steamapps\common\Among Us</AmongUs>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <BepInExCoreDir>$(AmongUs)\BepInEx\core</BepInExCoreDir>
+        <BepInExInteropDir>$(AmongUs)\BepInEx\interop</BepInExInteropDir>
+        <BepInExAssembliesFound>false</BepInExAssembliesFound>
+        <BepInExAssembliesFound Condition="Exists('$(BepInExCoreDir)\BepInEx.Core.dll') and Exists('$(BepInExInteropDir)\Assembly-CSharp.dll')">true</BepInExAssembliesFound>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(BepInExAssembliesFound)' == 'true'">
+        <!-- Private=false: BepInEx and the game already provide these at runtime. -->
+        <Reference Include="$(BepInExCoreDir)\BepInEx.Core.dll">
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="$(BepInExCoreDir)\BepInEx.Unity.Common.dll">
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="$(BepInExCoreDir)\BepInEx.Unity.IL2CPP.dll">
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="$(BepInExCoreDir)\0Harmony.dll">
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="$(BepInExCoreDir)\Il2CppInterop.Runtime.dll">
+            <Private>false</Private>
+        </Reference>
+
+        <!-- The interop assemblies BepInEx generated for the installed game build:
+             the game itself (Assembly-CSharp, Hazel, ...) and Unity. -->
+        <Reference Include="$(BepInExInteropDir)\*.dll">
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+
+    <Target Name="CheckAmongUsInstall" BeforeTargets="ResolveReferences"
+            Condition="'$(BepInExAssembliesFound)' != 'true'">
+        <Error Code="TOU0001"
+               Text="找不到 Among Us 安装目录（需要其中的 BepInEx\core 和 BepInEx\interop）。请在仓库根目录创建 local.props 并写入 &lt;AmongUs&gt;安装路径&lt;/AmongUs&gt;，或设置 AMONG_US_PATH 环境变量，或执行 dotnet build -p:AmongUs=&quot;安装路径&quot;。 / Could not locate the Among Us installation (BepInEx\core and BepInEx\interop are required). Set the AmongUs MSBuild property, the AMONG_US_PATH environment variable, or local.props." />
+    </Target>
+
+</Project>

@@ -1,0 +1,48 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net6.0</TargetFramework>
+        <AssemblyName>GuestMode</AssemblyName>
+        <RootNamespace>GuestMode</RootNamespace>
+        <Version>2.7.0</Version>
+        <Description>GuestMode - play Among Us online as a guest without a Steam or Epic account</Description>
+        <Authors>bidgeQAQ</Authors>
+        <LangVersion>latest</LangVersion>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <Nullable>disable</Nullable>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <!-- Roslyn is compiled at runtime; copy its assemblies next to the plugin. -->
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+        <!-- The build is expected to work offline with the cached GameLibs packages. -->
+        <NuGetAudit>false</NuGetAudit>
+        <!-- Copy the plugin into the game only when the game folder was found. -->
+        <DeployToGame Condition="'$(DeployToGame)' == '' and Exists('$(AmongUs)\BepInEx\plugins')">true</DeployToGame>
+        <DeployToGame Condition="'$(DeployToGame)' == ''">false</DeployToGame>
+    </PropertyGroup>
+
+    <!--
+        The game and BepInEx assemblies (Assembly-CSharp, UnityEngine.*, HarmonyX,
+        BepInEx.Core, ...) are referenced from the game installation by
+        Directory.Build.props: the BepInEx 6 bleeding-edge builds and the
+        BepInEx.IL2CPP.MSBuild 2.1.0-rc.* package that used to unhollow
+        AmongUs.GameLibs are only published on the BepInEx feed, not on
+        nuget.org, so `dotnet build` could not restore them.
+    -->
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.4.0" />
+    </ItemGroup>
+
+    <Target Name="CopyCustomContent" AfterTargets="AfterBuild" Condition="'$(DeployToGame)' == 'true' and Exists('$(AmongUs)\BepInEx\plugins')">
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(AmongUs)\BepInEx\plugins\" />
+    </Target>
+
+    <Target Name="CopyCompilerDependencies" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true' and Exists('$(AmongUs)\BepInEx\plugins')">
+        <!-- Roslyn 4.4 targets .NET 6 and uses the runtime's Immutable/Metadata
+             assemblies. Remove older preview copies that could shadow the
+             runtime versions with an incompatible assembly version. -->
+        <Delete Files="$(AmongUs)\GuestMode\Compiler\System.Collections.Immutable.dll;$(AmongUs)\GuestMode\Compiler\System.Reflection.Metadata.dll" />
+        <ItemGroup>
+            <CompilerFiles Include="$(TargetDir)Microsoft.CodeAnalysis*.dll" />
+        </ItemGroup>
+        <Copy SourceFiles="@(CompilerFiles)" DestinationFolder="$(AmongUs)\GuestMode\Compiler\" SkipUnchangedFiles="true" />
+    </Target>
+</Project>
