@@ -28,7 +28,7 @@
         nuget.org, so `dotnet build` could not restore them.
     -->
     <ItemGroup>
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.4.0" />
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.4.0" Condition="'$(Configuration)' == 'Debug'" />
     </ItemGroup>
 
     <Target Name="CopyCustomContent" AfterTargets="AfterBuild" Condition="'$(DeployToGame)' == 'true' and Exists('$(AmongUs)\BepInEx\plugins')">
